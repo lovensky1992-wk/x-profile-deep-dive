@@ -20,11 +20,26 @@ description: >
 
 ## 前置条件
 
-1. **tweety-ns** 已安装（`pip3 install tweety-ns`）
-2. **Twitter cookies** 存在于 `<WORKSPACE>/config/twitter_cookies.json`
-3. **tweety session 目录** 存在于 `<WORKSPACE>/config/tw_session/`
+```bash
+# 一次性检查三个条件
+pip3 show tweety-ns >/dev/null 2>&1 && echo "✅ tweety-ns" || echo "❌ pip3 install tweety-ns"
+[ -f <WORKSPACE>/config/twitter_cookies.json ] && echo "✅ cookies" || echo "❌ cookies 缺失"
+[ -d <WORKSPACE>/config/tw_session/ ] && echo "✅ session" || echo "❌ session 目录缺失"
+```
 
-首次运行前检查这三个条件。如果 cookies 缺失，提示用户通过 CDP 从 openclaw browser 提取。
+Cookies 缺失 → 提示用户通过 CDP 从 openclaw browser 提取。
+
+## 预计耗时
+
+| 阶段 | 耗时 | 说明 |
+|------|------|------|
+| Phase 1 数据采集 | 1-2 分钟 | tweety-ns API 调用 |
+| Phase 1.5 Articles | 2-5 分钟 | 浏览器滚动，视博主文章数量而定 |
+| Phase 2-3 分析+分类 | 1-3 分钟 | 视推文数量而定 |
+| Phase 4-5 输出 | 1 分钟 | 文件写入+汇报 |
+| **总计** | **5-11 分钟** | |
+
+**确认点**：开始前告知用户预计耗时，确认后再开始。
 
 ## 完整流程
 
@@ -78,7 +93,13 @@ python3 scripts/x_profile_analyzer.py \
 
 ### Phase 2: 数据分析
 
-读取输出的 JSON，用 Python 提取关键统计信息（参考 [data-analysis.md](references/data-analysis.md)）。
+读取输出的 JSON，用 Python 提取关键统计信息（参考 [data-analysis.md](references/data-analysis.md)）：
+- 推文总数、时间跨度、发帖频率
+- 互动中位数（likes/retweets/views）
+- 语言分布、原创 vs 转推比例
+- 高互动推文 Top 10
+
+**确认点（大 V 场景）**：推文 >500 条时，告知用户分析范围（如"分析最近 160 条，覆盖约 X 天"），确认是否需要扩大采样。
 
 ### Phase 3: LLM 动态分类
 
@@ -152,7 +173,12 @@ collections/x-profiles/@{handle}/
 - 关注列表分类表格（Handle / 名称 / 粉丝 / 简介）
 - 网络特征分析
 
-### Phase 5: 汇报结果
+### Phase 5: 验证 + 汇报
+
+**自检**：
+- 所有分类文件中的推文总数 = Phase 1 采集总数（不遗漏）
+- X Articles 全量收录（Phase 1.5 计数 = 分类文件中 Articles 数）
+- 每个分类 ≥3 条推文
 
 完成后向用户汇报：
 - 输出目录位置和文件结构
